@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>MKCall - پیام‌رسان</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+         :root {
+            --tg-primary: #0088cc;
+            --tg-primary-dark: #006ead;
+            --tg-secondary: #f5f5f5;
+            --tg-background: #e6ebf5;
+            --tg-text-primary: #000000;
+            --tg-text-secondary: #707579;
+            --tg-my-message: #e3f6cb;
+            --tg-their-message: #ffffff;
+            --tg-border: #e0e0e0;
+            --tg-green: #00af9c;
+            --tg-red: #e53935;
+            --tg-yellow: #ffc107;
+            --tg-purple: #9c27b0;
+            --tg-menu-bg: #2a323d;
+            --tg-sidebar-bg: #f8f9fa;
+            --tg-chat-bg: #ffffff;
+            --tg-hover: #f0f0f0;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--tg-background);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: var(--tg-text-primary);
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        
+        .app-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        /* Sidebar */
+        
+        .sidebar {
+            width: 360px;
+            background-color: var(--tg-sidebar-bg);
+            border-left: 1px solid var(--tg-border);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+        
+        .sidebar-header {
+            background-color: var(--tg-primary);
+            color: white;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-search {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--tg-border);
+            background-color: white;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 20px;
+            border: none;
+            background-color: var(--tg-secondary);
+            font-size: 14px;
+            outline: none;
+        }
+        
+        .chats-list {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .chat-item {
+            display: flex;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--tg-border);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .chat-item:hover {
+            background-color: var(--tg-hover);
+        }
+        
+        .chat-item.active {
+            background-color: #e3f2fd;
+        }
+        
+        .chat-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6ab2ff, var(--tg-primary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            margin-left: 12px;
+            flex-shrink: 0;
+        }
+        
+        .chat-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .chat-info {
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .chat-name {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .chat-last-message {
+            font-size: 14px;
+            color: var(--tg-text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .chat-time {
+            font-size: 12px;
+            color: var(--tg-text-secondary);
+        }
+        
+        .chat-unread {
+            background-color: var(--tg-primary);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+        /* Main Chat Area */
+        
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--tg-chat-bg);
+            position: relative;
+        }
+        
+        .chat-header {
+            background-color: var(--tg-primary);
+            color: white;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+            position: relative;
+            z-index: 100;
+        }
+        
+        .chat-header-info {
+            display: flex;
+            align-items: center;
+        }
+        
+        .header-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6ab2ff, var(--tg-primary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            margin-left: 12px;
+        }
+        
+        .header-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .online-status {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 12px;
+            height: 12px;
+            background-color: #4caf50;
+            border: 2px solid white;
+            border-radius: 50%;
+        }
+        
+        .user-details h3 {
+            font-size: 16px;
+            font-weight: 500;
+        }
+        
+        .user-details p {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .chat-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-action-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+        
+        .chat-action-btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            -webkit-overflow-scrolling: touch;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%239C92AC' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        
+        .message {
+            max-width: 70%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            line-height: 1.5;
+            font-size: 15px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            animation: fadeIn 0.2s ease-out;
+            position: relative;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .my-message {
+            background-color: var(--tg-my-message);
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+        
+        .their-message {
+            background-color: var(--tg-their-message);
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+        }
+        
+        .message-time {
+            font-size: 11px;
+            color: var(--tg-text-secondary);
+            text-align: left;
+            margin-top: 4px;
+            direction: ltr;
+            display: inline-block;
+        }
+        
+        .message-status {
+            font-size: 11px;
+            margin-right: 5px;
+            color: var(--tg-primary);
+        }
+        
+        .media-preview {
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            max-height: 200px;
+            object-fit: contain;
+        }
+        
+        .file-message {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.05);
+            border-radius: 8px;
+            margin-bottom: 5px;
+        }
+        
+        .file-icon {
+            font-size: 24px;
+            margin-left: 10px;
+            color: var(--tg-primary);
+        }
+        
+        .file-name {
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .file-size {
+            font-size: 12px;
+            color: var(--tg-text-secondary);
+        }
+        
+        .message-input-container {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+            background-color: white;
+            border-top: 1px solid var(--tg-border);
+            flex-shrink: 0;
+        }
+        
+        .attach-button,
+        .mic-button,
+        .send-button,
+        .emoji-button {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: var(--tg-text-secondary);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .send-button {
+            color: var(--tg-primary) !important;
+        }
+        
+        .message-input {
+            flex: 1;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 16px;
+            background-color: var(--tg-secondary);
+            font-size: 15px;
+            margin: 0 8px;
+            outline: none;
+            resize: none;
+            min-height: 20px;
+            max-height: 120px;
+            font-family: inherit;
+        }
+        
+        .connection-panel {
+            background-color: var(--tg-secondary);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 16px;
+            flex-shrink: 0;
+        }
+        
+        .id-display {
+            display: flex;
+            align-items: center;
+            background-color: white;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+        
+        .id-display span {
+            flex: 1;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: monospace;
+        }
+        
+        .remote-input input {
+            flex: 1;
+            border: 1px solid var(--tg-border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 14px;
+            outline: none;
+        }
+        
+        .connect-controls button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .connect-button {
+            background-color: var(--tg-primary);
+            color: white;
+        }
+        
+        .disconnect-button {
+            background-color: var(--tg-red);
+            color: white;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #333;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            display: none;
+        }
+        
+        .notification.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+        
+        .id-setup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .id-setup-content {
+            background-color: white;
+            border-radius: 12px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+        
+        .id-setup h2 {
+            margin-bottom: 15px;
+            color: var(--tg-primary);
+        }
+        
+        .id-setup input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--tg-border);
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 16px;
+            outline: none;
+        }
+        
+        .avatar-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .avatar-option {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        
+        .avatar-option.selected {
+            border-color: var(--tg-primary);
+        }
+        
+        .id-setup button {
+            background-color: var(--tg-primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+        }
+        /* Menus */
+        
+        .menu {
+            position: absolute;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            display: none;
+            overflow: hidden;
+            min-width: 180px;
+        }
+        
+        .menu.show {
+            display: block;
+            animation: fadeIn 0.2s ease-out;
+        }
+        
+        .menu-item {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-size: 14px;
+        }
+        
+        .menu-item:hover {
+            background-color: var(--tg-hover);
+        }
+        
+        .menu-item i {
+            width: 20px;
+            text-align: center;
+        }
+        /* Media Viewer */
+        
+        .media-viewer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            display: none;
+        }
+        
+        .media-viewer.show {
+            display: flex;
+        }
+        
+        .media-viewer img,
+        .media-viewer video {
+            max-width: 90%;
+            max-height: 80%;
+            object-fit: contain;
+        }
+        
+        .media-viewer-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            background: rgba(0, 0, 0, 0.5);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* Responsive */
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                right: 0;
+                transform: translateX(100%);
+            }
+            .sidebar.show {
+                transform: translateX(0);
+            }
+            .message {
+                max-width: 85%;
+            }
+            .connection-panel {
+                margin: 12px;
+                padding: 12px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .message {
+                max-width: 90%;
+                padding: 6px 10px;
+            }
+            .avatar-option {
+                width: 40px;
+                height: 40px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- اپلیکیشن اصلی -->
+    <div class="app-container">
+        <!-- سایدبار چت‌ها -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>پیام‌رسان MKCall</h2>
+                <button class="chat-action-btn" id="newChatBtn">
+                    <i class="fas fa-edit"></i>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" class="search-input" placeholder="جستجو" id="searchInput">
+            </div>
+            <div class="chats-list" id="chatsList">
+                <!-- لیست چت‌ها -->
+            </div>
+        </div>
+
+        <!-- ناحیه چت اصلی -->
+        <div class="main-chat">
+            <div class="chat-header">
+                <div class="chat-header-info">
+                    <button class="chat-action-btn" id="backToChats">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <div class="header-avatar" id="headerAvatar">
+                        <i class="fas fa-user"></i>
+                        <div class="online-status" id="onlineStatus"></div>
+                    </div>
+                    <div class="user-details">
+                        <h3 id="contactName">مخاطب</h3>
+                        <p id="contactStatus">در حال اتصال...</p>
+                    </div>
+                </div>
+                <div class="chat-actions">
+                    <button class="chat-action-btn" id="voiceCallBtn">
+                        <i class="fas fa-phone"></i>
+                    </button>
+                    <button class="chat-action-btn" id="videoCallBtn">
+                        <i class="fas fa-video"></i>
+                    </button>
+                    <button class="chat-action-btn" id="moreActionsBtn">
+                        <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="messages-container" id="messages">
+                <!-- پیام‌ها -->
+            </div>
+
+            <div class="message-input-container">
+                <button class="attach-button" id="attachBtn"><i class="fas fa-paperclip"></i></button>
+                <button class="emoji-button" id="emojiBtn"><i class="far fa-smile"></i></button>
+                <textarea class="message-input" id="msgInput" placeholder="پیامی بنویسید..." rows="1"></textarea>
+                <button class="mic-button" id="micBtn"><i class="fas fa-microphone"></i></button>
+                <button class="send-button" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- پنل اتصال -->
+    <div class="connection-panel">
+        <h3>اتصال به مخاطب</h3>
+        <div class="id-display">
+            <span id="myId">در حال دریافت شناسه...</span>
+            <button id="copyBtn"><i class="far fa-copy"></i></button>
+        </div>
+        <div class="remote-input">
+            <input type="text" id="remoteId" placeholder="شناسه مخاطب">
+        </div>
+        <div class="connect-controls">
+            <button class="connect-button" id="connectBtn">اتصال</button>
+            <button class="disconnect-button" id="disconnectBtn" disabled>قطع اتصال</button>
+        </div>
+    </div>
+
+    <!-- ورودی انتخاب ID + پروفایل -->
+    <div class="id-setup" id="idSetup">
+        <div class="id-setup-content">
+            <h2>پروفایل خود را تنظیم کنید</h2>
+            <input type="text" id="customName" placeholder="نام خود را وارد کنید" maxlength="20">
+            <input type="text" id="customId" placeholder="شناسه دلخواه (اختیاری)" maxlength="20">
+            <div class="avatar-selector" id="avatarSelector">
+                <!-- آواتارهای پیش‌فرض -->
+            </div>
+            <button id="setIdBtn">شروع چت</button>
+        </div>
+    </div>
+
+    <!-- منوها -->
+    <div class="menu" id="attachMenu">
+        <div class="menu-item" id="attachPhoto">
+            <i class="fas fa-image"></i>
+            <span>عکس و ویدیو</span>
+        </div>
+        <div class="menu-item" id="attachFile">
+            <i class="fas fa-file"></i>
+            <span>فایل</span>
+        </div>
+        <div class="menu-item" id="attachLocation">
+            <i class="fas fa-map-marker-alt"></i>
+            <span>موقعیت مکانی</span>
+        </div>
+        <div class="menu-item" id="attachContact">
+            <i class="fas fa-user"></i>
+            <span>مخاطب</span>
+        </div>
+    </div>
+
+    <div class="menu" id="moreActionsMenu">
+        <div class="menu-item" id="viewContact">
+            <i class="fas fa-user"></i>
+            <span>مشاهده پروفایل</span>
+        </div>
+        <div class="menu-item" id="clearHistory">
+            <i class="fas fa-trash"></i>
+            <span>پاک کردن تاریخچه</span>
+        </div>
+        <div class="menu-item" id="exportChat">
+            <i class="fas fa-download"></i>
+            <span>خروجی گرفتن از چت</span>
+        </div>
+        <div class="menu-item" id="blockContact">
+            <i class="fas fa-ban"></i>
+            <span>مسدود کردن</span>
+        </div>
+    </div>
+
+    <!-- نمایش‌دهنده مدیا -->
+    <div class="media-viewer" id="mediaViewer">
+        <div class="media-viewer-close" id="mediaViewerClose">
+            <i class="fas fa-times"></i>
+        </div>
+        <img id="viewedImage" src="" alt="">
+        <video id="viewedVideo" src="" controls></video>
+    </div>
+
+    <div class="notification" id="notification">متن اعلان</div>
+
+    <script>
+        // === متغیرهای سراسری ===
+        let peer;
+        let conn;
+        let isConnected = false;
+        let myId = "";
+        let myName = "شما";
+        let myAvatar = null;
+        let currentRemoteId = null;
+        let chats = [];
+        let currentChat = null;
+
+        // === DOM Elements ===
+        const myIdSpan = document.getElementById("myId");
+        const copyBtn = document.getElementById("copyBtn");
+        const connectBtn = document.getElementById("connectBtn");
+        const disconnectBtn = document.getElementById("disconnectBtn");
+        const remoteIdInput = document.getElementById("remoteId");
+        const msgInput = document.getElementById("msgInput");
+        const sendBtn = document.getElementById("sendBtn");
+        const messages = document.getElementById("messages");
+        const notification = document.getElementById("notification");
+        const idSetup = document.getElementById("idSetup");
+        const customIdInput = document.getElementById("customId");
+        const customNameInput = document.getElementById("customName");
+        const setIdBtn = document.getElementById("setIdBtn");
+        const onlineStatus = document.getElementById("onlineStatus");
+        const contactName = document.getElementById("contactName");
+        const contactStatus = document.getElementById("contactStatus");
+        const headerAvatar = document.getElementById("headerAvatar");
+        const avatarSelector = document.getElementById("avatarSelector");
+        const sidebar = document.getElementById("sidebar");
+        const chatsList = document.getElementById("chatsList");
+        const backToChats = document.getElementById("backToChats");
+        const attachBtn = document.getElementById("attachBtn");
+        const attachMenu = document.getElementById("attachMenu");
+        const moreActionsBtn = document.getElementById("moreActionsBtn");
+        const moreActionsMenu = document.getElementById("moreActionsMenu");
+        const mediaViewer = document.getElementById("mediaViewer");
+        const mediaViewerClose = document.getElementById("mediaViewerClose");
+        const viewedImage = document.getElementById("viewedImage");
+        const viewedVideo = document.getElementById("viewedVideo");
+
+        // === آواتارهای پیش‌فرض ===
+        const defaultAvatars = [
+            "https://i.pravatar.cc/150?img=1",
+            "https://i.pravatar.cc/150?img=2",
+            "https://i.pravatar.cc/150?img=3",
+            "https://i.pravatar.cc/150?img=4",
+            "https://i.pravatar.cc/150?img=5",
+            "https://i.pravatar.cc/150?img=6"
+        ];
+
+        // === توابع کمکی ===
+        function showNotification(text) {
+            notification.textContent = text;
+            notification.classList.add("show");
+            setTimeout(() => notification.classList.remove("show"), 3000);
+        }
+
+        function formatTime() {
+            const now = new Date();
+            return `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function saveProfile() {
+            const profile = {
+                name: myName,
+                avatar: myAvatar,
+                id: myId
+            };
+            localStorage.setItem('mkcallProfile', JSON.stringify(profile));
+        }
+
+        function loadProfile() {
+            const saved = localStorage.getItem('mkcallProfile');
+            if (saved) {
+                const p = JSON.parse(saved);
+                myName = p.name || "شما";
+                myAvatar = p.avatar || defaultAvatars[0];
+                myId = p.id || "";
+                updateHeaderAvatar(myAvatar);
+            }
+        }
+
+        function saveChats() {
+            localStorage.setItem('mkcallChats', JSON.stringify(chats));
+        }
+
+        function loadChats() {
+            const saved = localStorage.getItem('mkcallChats');
+            if (saved) {
+                chats = JSON.parse(saved);
+                renderChatsList();
+            }
+        }
+
+        function saveChatHistory(remoteId, html) {
+            localStorage.setItem(`mkcallChat_${remoteId}`, html);
+        }
+
+        function loadChatHistory(remoteId) {
+            return localStorage.getItem(`mkcallChat_${remoteId}`) || "";
+        }
+
+        function updateHeaderAvatar(src) {
+            headerAvatar.innerHTML = `<img src="${src}" alt="Avatar">`;
+            headerAvatar.querySelector('img').onerror = () => {
+                headerAvatar.innerHTML = '<i class="fas fa-user"></i>';
+            };
+        }
+
+        // === رندر آواتارها ===
+        function renderAvatars() {
+            avatarSelector.innerHTML = '';
+            defaultAvatars.forEach((url, i) => {
+                const img = document.createElement('img');
+                img.src = url;
+                img.className = 'avatar-option';
+                img.dataset.index = i;
+                img.onclick = () => {
+                    document.querySelectorAll('.avatar-option').forEach(el => el.classList.remove('selected'));
+                    img.classList.add('selected');
+                    myAvatar = url;
+                };
+                if (i === 0) {
+                    img.classList.add('selected');
+                    myAvatar = url;
+                }
+                avatarSelector.appendChild(img);
+            });
+        }
+
+        // === مدیریت چت‌ها ===
+        function renderChatsList() {
+            chatsList.innerHTML = '';
+            if (chats.length === 0) {
+                chatsList.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--tg-text-secondary);">چتی وجود ندارد</div>';
+                return;
+            }
+
+            chats.forEach(chat => {
+                        const chatItem = document.createElement('div');
+                        chatItem.className = 'chat-item';
+                        if (currentChat && currentChat.id === chat.id) {
+                            chatItem.classList.add('active');
+                        }
+
+                        chatItem.innerHTML = `
+                    <div class="chat-avatar">
+                        <img src="${chat.avatar || defaultAvatars[0]}" alt="${chat.name}">
+                    </div>
+                    <div class="chat-info">
+                        <div class="chat-name">
+                            <span>${chat.name}</span>
+                            <span class="chat-time">${chat.lastMessageTime || ''}</span>
+                        </div>
+                        <div class="chat-last-message">${chat.lastMessage || 'شروع گفتگو'}</div>
+                    </div>
+                    ${chat.unreadCount > 0 ? `<div class="chat-unread">${chat.unreadCount}</div>` : ''}
+                `;
+                
+                chatItem.addEventListener('click', () => {
+                    openChat(chat);
+                });
+                
+                chatsList.appendChild(chatItem);
+            });
+        }
+
+        function openChat(chat) {
+            currentChat = chat;
+            contactName.textContent = chat.name;
+            contactStatus.textContent = "آنلاین";
+            onlineStatus.style.backgroundColor = "#4caf50";
+            
+            // بارگذاری تاریخچه چت
+            messages.innerHTML = loadChatHistory(chat.id);
+            messages.scrollTop = messages.scrollHeight;
+            
+            // علامت‌گذاری پیام‌ها به عنوان خوانده شده
+            if (chat.unreadCount > 0) {
+                chat.unreadCount = 0;
+                saveChats();
+                renderChatsList();
+            }
+            
+            // مخفی کردن سایدبار در موبایل
+            if (window.innerWidth <= 768) {
+                sidebar.classList.remove('show');
+            }
+        }
+
+        function addOrUpdateChat(remoteId, name, avatar, message, isNewMessage = false) {
+            let chat = chats.find(c => c.id === remoteId);
+            
+            if (!chat) {
+                chat = {
+                    id: remoteId,
+                    name: name || remoteId,
+                    avatar: avatar || defaultAvatars[0],
+                    lastMessage: message,
+                    lastMessageTime: formatTime(),
+                    unreadCount: isNewMessage ? 1 : 0
+                };
+                chats.unshift(chat);
+            } else {
+                chat.lastMessage = message;
+                chat.lastMessageTime = formatTime();
+                if (isNewMessage && (!currentChat || currentChat.id !== remoteId)) {
+                    chat.unreadCount = (chat.unreadCount || 0) + 1;
+                }
+                
+                // انتقال چت به بالای لیست
+                const index = chats.indexOf(chat);
+                if (index > 0) {
+                    chats.splice(index, 1);
+                    chats.unshift(chat);
+                }
+            }
+            
+            saveChats();
+            renderChatsList();
+        }
+
+        // === PeerJS ===
+        function initializePeer(id) {
+            peer = new Peer(id || undefined, { debug: 1 });
+            peer.on("open", (id) => {
+                myId = id;
+                myIdSpan.textContent = id;
+                saveProfile();
+                idSetup.style.display = "none";
+                showNotification("آماده برای اتصال!");
+            });
+            peer.on("error", (err) => {
+                console.error("PeerJS Error:", err);
+                showNotification("خطا: " + err.message);
+            });
+            peer.on("connection", (connection) => {
+                handleConnection(connection);
+            });
+        }
+
+        function handleConnection(connection) {
+            conn = connection;
+            conn.on("open", () => {
+                isConnected = true;
+                currentRemoteId = conn.peer;
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                
+                // اضافه کردن یا به‌روزرسانی چت
+                addOrUpdateChat(currentRemoteId, currentRemoteId, null, "اتصال برقرار شد");
+                
+                // اگر چت باز نیست، آن را باز کن
+                if (!currentChat || currentChat.id !== currentRemoteId) {
+                    const chat = chats.find(c => c.id === currentRemoteId);
+                    if (chat) openChat(chat);
+                }
+                
+                showNotification("اتصال برقرار شد");
+            });
+            conn.on("data", (data) => {
+                if (data.type === "profile") {
+                    addOrUpdateChat(conn.peer, data.name, data.avatar, "شروع گفتگو");
+                    
+                    if (currentChat && currentChat.id === conn.peer) {
+                        contactName.textContent = data.name || conn.peer;
+                        if (data.avatar) {
+                            const avatarEl = document.querySelector('.header-avatar');
+                            avatarEl.innerHTML = `<img src="${data.avatar}" alt="Remote">`;
+                            avatarEl.querySelector('img').onerror = () => avatarEl.innerHTML = '<i class="fas fa-user"></i>';
+                        }
+                    }
+                } else if (data.type === "message") {
+                    addMsg(data.content, "their");
+                    addOrUpdateChat(conn.peer, null, null, data.content, true);
+                } else if (data.type === "media") {
+                    addMediaMessage(data.content, data.mediaType, "their");
+                    addOrUpdateChat(conn.peer, null, null, "رسانه", true);
+                }
+            });
+            conn.on("close", () => {
+                isConnected = false;
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                if (currentChat && currentChat.id === currentRemoteId) {
+                    contactStatus.textContent = "آفلاین";
+                    onlineStatus.style.backgroundColor = "#b0b0b0";
+                }
+                showNotification("اتصال قطع شد");
+            });
+        }
+
+        function connectToPeer() {
+            const remoteId = remoteIdInput.value.trim();
+            if (!remoteId) return showNotification("شناسه مخاطب را وارد کنید");
+            conn = peer.connect(remoteId);
+            handleConnection(conn);
+            // ارسال پروفایل بلافاصله بعد از اتصال
+            setTimeout(() => {
+                if (conn && conn.open) {
+                    conn.send({ type: "profile", name: myName, avatar: myAvatar });
+                }
+            }, 500);
+        }
+
+        function disconnectFromPeer() {
+            if (conn) {
+                conn.close();
+                conn = null;
+            }
+            isConnected = false;
+            connectBtn.disabled = false;
+            disconnectBtn.disabled = true;
+            if (currentChat) {
+                contactStatus.textContent = "آفلاین";
+                onlineStatus.style.backgroundColor = "#b0b0b0";
+            }
+            showNotification("اتصال قطع شد");
+        }
+
+        // === ارسال پیام ===
+        function sendMessage() {
+            const text = msgInput.value.trim();
+            if (!text || !isConnected) return;
+            addMsg(text, "my");
+            conn.send({ type: "message", content: text });
+            addOrUpdateChat(currentRemoteId, null, null, text);
+            msgInput.value = "";
+            adjustTextareaHeight();
+        }
+
+        function addMsg(text, who) {
+            const div = document.createElement("div");
+            div.className = `message ${who}-message`;
+            
+            let statusIcon = "";
+            if (who === "my") {
+                statusIcon = '<span class="message-status"><i class="fas fa-check-double"></i></span>';
+            }
+            
+            div.innerHTML = `
+                <div>${text}</div>
+                <div class="message-time">${statusIcon}${formatTime()}</div>
+            `;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+            if (who === "my" && currentRemoteId) {
+                saveChatHistory(currentRemoteId, messages.innerHTML);
+            }
+        }
+
+        function addMediaMessage(content, mediaType, who) {
+            const div = document.createElement("div");
+            div.className = `message ${who}-message`;
+            let inner = "";
+            if (mediaType === "image") {
+                inner = `<img src="${content}" class="media-preview" onclick="openMediaViewer('${content}', 'image')">`;
+            } else if (mediaType === "video") {
+                inner = `<video src="${content}" class="media-preview" controls onclick="openMediaViewer('${content}', 'video')"></video>`;
+            } else if (mediaType === "file") {
+                inner = `
+                    <div class="file-message">
+                        <div class="file-icon"><i class="fas fa-file"></i></div>
+                        <div class="file-info">
+                            <div class="file-name">${content.name || "فایل"}</div>
+                            <div class="file-size">${formatFileSize(content.size)}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            let statusIcon = "";
+            if (who === "my") {
+                statusIcon = '<span class="message-status"><i class="fas fa-check-double"></i></span>';
+            }
+            
+            div.innerHTML = `
+                ${inner}
+                <div class="message-time">${statusIcon}${formatTime()}</div>
+            `;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+            if (who === "my" && currentRemoteId) {
+                saveChatHistory(currentRemoteId, messages.innerHTML);
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes) return "نامشخص";
+            const k = 1024;
+            const sizes = ['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function adjustTextareaHeight() {
+            msgInput.style.height = 'auto';
+            msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
+        }
+
+        // === مدیریت مدیا ===
+        function openMediaViewer(src, type) {
+            if (type === 'image') {
+                viewedImage.src = src;
+                viewedImage.style.display = 'block';
+                viewedVideo.style.display = 'none';
+            } else if (type === 'video') {
+                viewedVideo.src = src;
+                viewedVideo.style.display = 'block';
+                viewedImage.style.display = 'none';
+            }
+            mediaViewer.classList.add('show');
+        }
+
+        function closeMediaViewer() {
+            mediaViewer.classList.remove('show');
+            viewedImage.src = '';
+            viewedVideo.src = '';
+        }
+
+        // === رویدادها ===
+        sendBtn.addEventListener("click", sendMessage);
+        msgInput.addEventListener("keypress", e => {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        msgInput.addEventListener("input", adjustTextareaHeight);
+        connectBtn.addEventListener("click", connectToPeer);
+        disconnectBtn.addEventListener("click", disconnectFromPeer);
+        copyBtn.addEventListener("click", () => {
+            navigator.clipboard.writeText(myId).then(() => {
+                showNotification("شناسه کپی شد!");
+            });
+        });
+
+        setIdBtn.addEventListener("click", () => {
+            myName = customNameInput.value.trim() || "شما";
+            const id = customIdInput.value.trim();
+            renderAvatars(); // اطمینان از انتخاب آواتار
+            initializePeer(id);
+        });
+
+        backToChats.addEventListener("click", () => {
+            if (window.innerWidth <= 768) {
+                sidebar.classList.add('show');
+            }
+        });
+
+        attachBtn.addEventListener("click", (e) => {
+            const rect = attachBtn.getBoundingClientRect();
+            attachMenu.style.top = `${rect.top - attachMenu.offsetHeight}px`;
+            attachMenu.style.left = `${rect.left}px`;
+            attachMenu.classList.toggle('show');
+            e.stopPropagation();
+        });
+
+        moreActionsBtn.addEventListener("click", (e) => {
+            const rect = moreActionsBtn.getBoundingClientRect();
+            moreActionsMenu.style.top = `${rect.bottom}px`;
+            moreActionsMenu.style.left = `${rect.left - moreActionsMenu.offsetWidth + rect.width}px`;
+            moreActionsMenu.classList.toggle('show');
+            e.stopPropagation();
+        });
+
+        document.addEventListener("click", () => {
+            attachMenu.classList.remove('show');
+            moreActionsMenu.classList.remove('show');
+        });
+
+        mediaViewerClose.addEventListener("click", closeMediaViewer);
+
+        // === راه‌اندازی ===
+        renderAvatars();
+        loadProfile();
+        loadChats();
+        if (myId) {
+            idSetup.style.display = "none";
+            initializePeer(myId);
+        }
+
+        // توابع عمومی برای استفاده در HTML
+        window.openMediaViewer = openMediaViewer;
+    </script>
+</body>
+
+</html>
